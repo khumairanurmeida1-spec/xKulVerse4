@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XKulverse - SMAN 1 Dramaga</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Impor Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Impor Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+        }
+        .btn-primary {
+            background-color: #e94560;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #f0627a;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+        }
+        .input-field {
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #e94560;
+            box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.5);
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1a1a2e; }
+        ::-webkit-scrollbar-thumb { background: #e94560; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f0627a; }
+
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-left-color: #e94560;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="app" class="container mx-auto p-4 min-h-screen flex flex-col items-center justify-center">
+
+        <!-- Page 1: Login -->
+        <div id="loginPage" class="w-full max-w-md text-center">
+            <div class="glassmorphism p-8 shadow-lg">
+                <h1 class="text-4xl font-bold mb-2 text-white">XKulverse ??</h1>
+                <p class="text-gray-400 -mt-2 mb-6">Eskul SMAN 1 Dramaga</p>
+                <p class="text-gray-300 mb-8">Daftar & kelola kegiatan ekstrakurikuler kamu.</p>
+                <div class="space-y-6">
+                    <input id="studentName" type="text" placeholder="Ketik nama lengkap kamu..." class="w-full p-4 rounded-lg input-field text-white placeholder-gray-400">
+                    <button id="loginBtn" class="w-full p-4 rounded-lg btn-primary font-bold text-white text-lg flex items-center justify-center gap-2">
+                        <span id="loginBtnText">Masuk ?</span>
+                        <div id="loginLoader" class="loader hidden"></div>
+                    </button>
+                </div>
+                 <p id="loginError" class="text-red-400 mt-4 text-sm hidden">Nama tidak boleh kosong!</p>
+            </div>
+        </div>
+
+        <!-- Main Content (Hidden by default) -->
+        <div id="mainContent" class="hidden w-full h-full max-w-4xl mx-auto">
+            <!-- Header -->
+            <header class="glassmorphism p-4 mb-6 flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-white">XKulverse ?</h1>
+                    <p class="text-xs text-gray-400">SMAN 1 Dramaga</p>
+                    <p class="text-gray-300 text-sm mt-2">?? Selamat datang, <span id="welcomeName" class="font-semibold"></span>!</p>
+                </div>
+                <button id="logoutBtn" class="flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    Keluar
+                </button>
+            </header>
+
+            <!-- Navigation -->
+            <nav class="glassmorphism p-2 mb-6 flex justify-around rounded-full">
+                <button data-page="homePage" class="nav-btn active p-3 rounded-full transition-all duration-300">
+                    <i data-lucide="home" class="w-6 h-6"></i>
+                </button>
+                <button data-page="portfolioPage" class="nav-btn p-3 rounded-full transition-all duration-300">
+                    <i data-lucide="award" class="w-6 h-6"></i>
+                </button>
+                <button data-page="forumPage" class="nav-btn p-3 rounded-full transition-all duration-300">
+                    <i data-lucide="messages-square" class="w-6 h-6"></i>
+                </button>
+            </nav>
+            
+            <main>
+                <!-- Page 2: Home (Ekskul List, Jadwal, Pengumuman) -->
+                <div id="homePage" class="page-content">
+                    
+                        <!-- Ekskul of the Week -->
+                        <div class="mb-6">
+                            <h2 class="text-xl font-bold mb-3 flex items-center gap-2">Ekskul of The Week ?</h2>
+                            <div id="spotlight" class="glassmorphism p-4 text-sm min-h-[100px] flex items-center justify-center">
+                                <div class="loader"></div> <!-- Loader -->
+                            </div>
+                        </div>
+
+                        <!-- Pengumuman -->
+                        <div class="mb-6">
+                            <h2 class="text-xl font-bold mb-3 flex items-center gap-2"><i data-lucide="megaphone" class="w-5 h-5"></i>Pengumuman & Informasi ??</h2>
+                            <div id="announcement" class="glassmorphism p-4 text-sm min-h-[100px] flex items-center justify-center">
+                                <div class="loader"></div> <!-- Loader -->
+                            </div>
+                        </div>
+
+                        <!-- Jadwal Latihan -->
+                        <div class="mb-6">
+                            <h2 class="text-xl font-bold mb-3 flex items-center gap-2"><i data-lucide="calendar-clock" class="w-5 h-5"></i>Jadwal Latihan Pekan Ini ???</h2>
+                            <div id="schedule" class="glassmorphism p-4 text-sm space-y-2 min-h-[100px] flex items-center justify-center">
+                                 <div class="loader"></div> <!-- Loader -->
+                            </div>
+                        </div>
+                        
+                    <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="layout-grid" class="w-5 h-5"></i>Pilihan Ekstrakurikuler ?</h2>
+                    <div id="ekskulList" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 min-h-[200px]">
+                        <div class="loader col-span-full mx-auto"></div> <!-- Loader -->
+                    </div>
+                </div>
+
+                <!-- Page 3: Prestasi & Portofolio -->
+                <div id="portfolioPage" class="page-content hidden">
+                    <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="award" class="w-5 h-5"></i>Prestasi & Portofolio ??</h2>
+                    <div class="mb-4">
+                        <select id="portfolioFilter" class="w-full p-3 rounded-lg input-field text-white">
+                            <!-- Options will be injected by JS -->
+                        </select>
+                    </div>
+                    <div id="portfolioContent" class="glassmorphism p-4 min-h-[300px] flex items-center justify-center">
+                        <p class="text-gray-400">Pilih ekskul untuk melihat portofolio.</p>
+                    </div>
+                     <div class="mt-6">
+                        <h3 class="text-lg font-semibold mb-3">Upload Laporan & Dokumentasi ??</h3>
+                        <div class="glassmorphism p-4 flex flex-col gap-4">
+                            <input type="file" id="fileUpload" accept="image/*" class="text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-pink-100 file:text-pink-700 hover:file:bg-pink-200">
+                            <textarea id="fileDescription" rows="3" placeholder="Deskripsi singkat..." class="w-full p-3 rounded-lg input-field text-white placeholder-gray-400"></textarea>
+                            <button id="uploadBtn" class="self-start px-6 py-2 rounded-lg btn-primary font-bold text-white text-sm flex items-center justify-center gap-2">
+                                <span id="uploadBtnText">Upload ??</span>
+                                <div id="uploadLoader" class="loader !w-4 !h-4 hidden"></div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Page 4: Forum Diskusi -->
+                <div id="forumPage" class="page-content hidden">
+                    <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="messages-square" class="w-5 h-5"></i>Forum Diskusi ??</h2>
+                    <div class="glassmorphism flex flex-col h-[60vh]">
+                        <div id="chatBox" class="flex-1 p-4 overflow-y-auto space-y-4">
+                            <div class="loader mx-auto"></div> <!-- Loader -->
+                        </div>
+                        <div class="p-4 border-t border-gray-700 flex gap-3">
+                            <input id="chatInput" type="text" placeholder="Ketik pesan..." class="flex-1 p-3 rounded-full input-field text-white placeholder-gray-400">
+                            <button id="sendChatBtn" class="w-12 h-12 flex items-center justify-center rounded-full btn-primary">
+                                <i data-lucide="send" class="w-6 h-6"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Modal for Ekskul Details -->
+        <div id="ekskulModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+            <div id="modalContent" class="glassmorphism w-full max-w-lg p-6 relative transform transition-all scale-95 opacity-0">
+                <div class="loader mx-auto"></div> <!-- Loader -->
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed bottom-5 right-5 bg-green-500 text-white py-2 px-5 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300">
+            <!-- Message -->
+        </div>
+
+    </div>
+
+    <script type="module">
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- KONEKSI SUPABASE ---
+            // Ganti dengan URL dan Kunci Anon Anda dari Supabase
+            const SUPABASE_URL = 'https://obuaurtyjxluahtmggoh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9idWF1cnR5anhsdWFodG1nZ29oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA5MzE1NjQsImV4cCI6MjA3NjUwNzU2NH0.UDPjHlqSssXrFUhM0Ln8IuOPU1JOa3mFCes-xk4GzYg';
+
+            // Periksa apakah URL dan Key sudah diganti
+            if (SUPABASE_URL === 'https://URL_PROYEK_ANDA.supabase.co' || SUPABASE_KEY === 'KUNCI_ANON_ANDA' || SUPABASE_KEY === '') {
+                document.body.innerHTML = `<div class="w-screen h-screen flex items-center justify-center text-white bg-red-800 p-10 text-center">
+                    <h1 class="text-2xl font-bold">Kesalahan Konfigurasi!</h1>
+                    <p class="mt-4">Anda harus mengedit file index.html (baris 214-215) dan mengganti <strong>SUPABASE_URL</strong> dan <strong>SUPABASE_KEY</strong> dengan kredensial dari proyek Supabase Anda.
+                    <br><br>Ikuti panduan di file <strong>setup_supabase.md</strong> untuk mendapatkan kunci Anda.</p>
+                </div>`;
+                return;
+            }
+
+            const { createClient } = supabase;
+            const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+            // --- AKHIR KONEKSI SUPABASE ---
+
+            let currentUser = null; // Sekarang akan menjadi objek: { id, name }
+            let chatSubscription = null;
+
+            // --- UI ELEMENTS ---
+            const loginPage = document.getElementById('loginPage');
+            const mainContent = document.getElementById('mainContent');
+            const loginBtn = document.getElementById('loginBtn');
+            const loginBtnText = document.getElementById('loginBtnText');
+            const loginLoader = document.getElementById('loginLoader');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const studentNameInput = document.getElementById('studentName');
+            const loginError = document.getElementById('loginError');
+
+            const welcomeName = document.getElementById('welcomeName');
+            const ekskulList = document.getElementById('ekskulList');
+            const announcementEl = document.getElementById('announcement');
+            const scheduleEl = document.getElementById('schedule');
+            const spotlightEl = document.getElementById('spotlight');
+            
+            const pages = document.querySelectorAll('.page-content');
+            const navBtns = document.querySelectorAll('.nav-btn');
+
+            const ekskulModal = document.getElementById('ekskulModal');
+            const modalContent = document.getElementById('modalContent');
+
+            const portfolioFilter = document.getElementById('portfolioFilter');
+            const portfolioContent = document.getElementById('portfolioContent');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const uploadBtnText = document.getElementById('uploadBtnText');
+            const uploadLoader = document.getElementById('uploadLoader');
+
+            const chatBox = document.getElementById('chatBox');
+            const chatInput = document.getElementById('chatInput');
+            const sendChatBtn = document.getElementById('sendChatBtn');
+
+            const toast = document.getElementById('toast');
+
+            // --- FUNCTIONS ---
+            
+            const showToast = (message, type = 'success') => {
+                toast.textContent = message;
+                toast.className = `fixed bottom-5 right-5 text-white py-2 px-5 rounded-lg shadow-lg transform transition-all duration-300 ${type === 'success' ? 'bg-green-500' : 'bg-red-500'} translate-y-0 opacity-100`;
+                setTimeout(() => {
+                    toast.className = toast.className.replace('translate-y-0 opacity-100', 'translate-y-20 opacity-0');
+                }, 3000);
+            };
+
+            const renderEkskuls = async () => {
+                ekskulList.innerHTML = '<div class="loader col-span-full mx-auto"></div>';
+
+                // 1. Ambil semua ekskul
+                const { data: ekskuls, error: ekskulError } = await db.from('ekskuls').select('*');
+                if (ekskulError) {
+                    console.error('Error fetching ekskuls:', ekskulError);
+                    ekskulList.innerHTML = '<p class="text-red-400">Gagal memuat ekskul.</p>';
+                    return;
+                }
+
+                // 2. Ambil data registrasi pengguna
+                const { data: registrations, error: regError } = await db.from('registrations')
+                    .select('ekskul_id, streak')
+                    .eq('user_id', currentUser.id);
+
+                // 3. Ambil data absensi hari ini
+                const today = new Date().toISOString().split('T')[0];
+                const { data: attendance, error: attError } = await db.from('attendance')
+                    .select('ekskul_id, status, date')
+                    .eq('user_id', currentUser.id)
+                    .eq('date', today);
+
+                if (ekskulError || regError || attError) {
+                    console.error('Error fetching user data:', regError || attError);
+                    // Lanjutkan render walau data user gagal
+                }
+
+                ekskulList.innerHTML = ''; // Hapus loader
+                ekskuls.forEach(ekskul => {
+                    const registration = registrations?.find(reg => reg.ekskul_id === ekskul.id);
+                    const isRegistered = !!registration;
+                    
+                    const attendanceRecord = attendance?.find(att => att.ekskul_id === ekskul.id);
+                    let attendanceHTML = '';
+
+                    if (isRegistered) {
+                        if (attendanceRecord) {
+                            const statusText = attendanceRecord.status === 'hadir' ? 'Hadir ?' : (attendanceRecord.status === 'sakit' ? 'Sakit ??' : 'Izin ??');
+                            attendanceHTML = `<div class="mt-2 text-xs text-gray-300 font-semibold">Absen: ${statusText}</div>`;
+                        } else {
+                            attendanceHTML = `
+                                <div class="mt-1.5">
+                                    <p class="text-xs text-gray-400 mb-1.5">Absen hari ini:</p>
+                                    <div class="text-xs flex justify-center gap-1.5">
+                                        <button class="quick-attend-btn bg-green-600 hover:bg-green-700 text-white px-2 py-0.5 rounded-full" data-id="${ekskul.id}" data-status="hadir">Hadir</button>
+                                        <button class="quick-attend-btn bg-blue-500 hover:bg-blue-600 text-white px-2 py-0.5 rounded-full" data-id="${ekskul.id}" data-status="izin">Izin</button>
+                                    </div>
+                                </div>`;
+                        }
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = `glassmorphism p-4 text-center cursor-pointer hover:bg-gray-700/50 transition-all duration-300 flex flex-col items-center justify-center aspect-square`;
+                    card.innerHTML = `
+                        <i data-lucide="${ekskul.icon}" class="w-10 h-10 mb-2 ${isRegistered ? 'text-pink-400' : 'text-white'}"></i>
+                        <h3 class="font-semibold text-md">${ekskul.name}</h3>
+                        <p class="text-xs text-gray-400">${ekskul.members} anggota</p>
+                        ${isRegistered ? '<span class="text-xs mt-2 bg-pink-500/30 text-pink-300 px-2 py-1 rounded-full">Terdaftar</span>' : ''}
+                        ${attendanceHTML}
+                    `;
+                    card.addEventListener('click', () => showEkskulDetails(ekskul.id));
+                    ekskulList.appendChild(card);
+                });
+                lucide.createIcons();
+            };
+            
+            const renderAnnouncements = async () => {
+                const { data, error } = await db.from('announcements').select('*').order('created_at', { ascending: false }).limit(3);
+                if (error || !data) {
+                    announcementEl.innerHTML = '<p class="text-red-400">Gagal memuat pengumuman.</p>';
+                    return;
+                }
+                announcementEl.innerHTML = data.map(ann => `
+                    <div class="border-l-4 border-pink-500 pl-3 mb-3">
+                        <p class="font-bold text-white">${ann.title} <span class="text-xs text-gray-400 font-normal">- ${new Date(ann.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span></p>
+                        <p class="text-gray-300">${ann.content}</p>
+                    </div>
+                `).join('');
+            };
+
+            const renderSchedule = async () => {
+                const { data, error } = await db.from('ekskuls').select('name, icon, schedule');
+                if (error || !data) {
+                    scheduleEl.innerHTML = '<p class="text-red-400">Gagal memuat jadwal.</p>';
+                    return;
+                }
+                scheduleEl.innerHTML = data.map(e => `
+                    <div class="flex justify-between items-center text-gray-300">
+                         <span><i data-lucide="${e.icon}" class="w-4 h-4 inline-block mr-2"></i>${e.name}</span>
+                        <span class="font-semibold text-white">${e.schedule}</span>
+                    </div>
+                `).join('');
+                 lucide.createIcons();
+            };
+
+            const renderSpotlight = async () => {
+                // Ambil 1 ekskul secara acak untuk spotlight
+                const { data, error } = await db.from('ekskuls').select('*').limit(1); // Untuk demo, kita ambil 1 saja.
+                
+                if (error || !data || data.length === 0) {
+                    spotlightEl.innerHTML = '<p class="text-red-400">Gagal memuat spotlight.</p>';
+                    return;
+                }
+                const ekskul = data[0]; // Ambil yang pertama
+                spotlightEl.innerHTML = `
+                <div class="flex flex-col md:flex-row gap-4 items-center">
+                    <img src="${ekskul.img}" alt="${ekskul.name}" class="w-full md:w-1/3 h-auto rounded-lg object-cover">
+                    <div class="flex-1">
+                        <h3 class="font-bold text-lg text-white">${ekskul.name}</h3>
+                        <p class="text-gray-300 mb-2">${ekskul.description || `Deskripsi untuk ${ekskul.name} belum tersedia.`}</p>
+                        <button class="text-sm text-pink-400 font-semibold hover:underline" onclick="document.getElementById('ekskulList').scrollIntoView({ behavior: 'smooth' });">Lihat Ekskul Lainnya &rarr;</button>
+                    </div>
+                </div>
+                `;
+            };
+
+            const showEkskulDetails = async (id) => {
+                ekskulModal.classList.remove('hidden');
+                modalContent.innerHTML = '<div class="loader mx-auto"></div>';
+                setTimeout(() => {
+                    modalContent.classList.remove('scale-95', 'opacity-0');
+                }, 10);
+
+                // 1. Ambil data ekskul
+                const { data: ekskul, error: ekskulError } = await db.from('ekskuls').select('*').eq('id', id).single();
+                
+                // 2. Ambil data registrasi
+                const { data: registration, error: regError } = await db.from('registrations')
+                    .select('id, streak') // Ambil 'id' registrasi untuk update streak
+                    .eq('user_id', currentUser.id)
+                    .eq('ekskul_id', id)
+                    .single(); // Asumsi user hanya bisa daftar sekali per ekskul
+                
+                // 3. Ambil data absensi hari ini
+                const today = new Date().toISOString().split('T')[0];
+                const { data: attendanceRecord, error: attError } = await db.from('attendance')
+                    .select('status')
+                    .eq('user_id', currentUser.id)
+                    .eq('ekskul_id', id)
+                    .eq('date', today)
+                    .single();
+
+                if (ekskulError) {
+                    console.error('Error fetching detail:', ekskulError);
+                    modalContent.innerHTML = '<p class="text-red-400">Gagal memuat detail ekskul.</p>';
+                    return;
+                }
+
+                const isRegistered = !!registration;
+                let attendanceStatusHTML = '';
+
+                if(attendanceRecord) {
+                    let statusText = '';
+                    switch(attendanceRecord.status) {
+                        case 'hadir': statusText = 'Hadir ?'; break;
+                        case 'sakit': statusText = 'Sakit ??'; break;
+                        case 'izin': statusText = 'Izin ??'; break;
+                    }
+                     attendanceStatusHTML = `<div class="p-3 bg-gray-700/50 rounded-lg text-center font-semibold mb-4">Status hari ini: ${statusText}</div>`;
+                }
+
+                modalContent.innerHTML = `
+                    <button id="closeModalBtn" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+                    <div class="text-center">
+                        <i data-lucide="${ekskul.icon}" class="w-16 h-16 mx-auto mb-4 text-pink-400"></i>
+                        <h2 class="text-2xl font-bold">${ekskul.name}</h2>
+                        <p class="text-gray-400 mb-4">${ekskul.members} anggota terdaftar</p>
+                        ${isRegistered ? `<p class="mb-1 text-lg">?? Streak Kehadiran: <span class="font-bold text-yellow-400">${registration.streak}</span></p>` : ''}
+                        <p class="mb-1"><span class="font-semibold">Jadwal:</span> ${ekskul.schedule}</p>
+                        <p class="text-sm text-gray-300 mb-6">${ekskul.description || `Deskripsi singkat tentang ${ekskul.name}.`}</p>
+                    </div>
+                     ${attendanceStatusHTML}
+                    <div class="flex flex-col gap-3">
+                        ${isRegistered ? `
+                            <div id="attendanceActions">
+                                <button data-status="hadir" class="attendance-btn w-full p-3 rounded-lg font-bold text-white text-md bg-green-600 hover:bg-green-700 mb-3">Hadir</button>
+                                <p class="text-center text-xs text-gray-400 mb-2">Atau, laporkan jika tidak hadir:</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                     <button data-status="sakit" class="attendance-btn w-full p-2 rounded-lg font-bold text-white text-sm bg-orange-500 hover:bg-orange-600">Sakit ??</button>
+                                     <button data-status="izin" class="attendance-btn w-full p-2 rounded-lg font-bold text-white text-sm bg-blue-500 hover:bg-blue-600">Izin ??</button>
+                                </div>
+                            </div>
+                            <button id="unregisterBtn" data-id="${id}" class="w-full mt-4 p-3 rounded-lg bg-red-600 hover:bg-red-700 font-bold text-white text-md">Batalkan Pendaftaran</button>
+                        ` : `
+                            <button id="registerBtn" data-id="${id}" class="w-full p-3 rounded-lg btn-primary font-bold text-white text-md">Daftar Ekskul Ini ?</button>
+                        `}
+                    </div>
+                `;
+                
+                lucide.createIcons();
+                
+                if(attendanceRecord) {
+                    document.getElementById('attendanceActions').style.display = 'none';
+                }
+
+                document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+                
+                document.querySelectorAll('.attendance-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const status = e.currentTarget.dataset.status;
+                        handleAttendance(id, status, registration);
+                        closeModal();
+                    });
+                });
+
+                const registerBtn = document.getElementById('registerBtn');
+                if (registerBtn) {
+                    registerBtn.addEventListener('click', async (e) => {
+                        const ekskulId = parseInt(e.target.dataset.id);
+                        // Tambah ke tabel registrasi
+                        const { error } = await db.from('registrations').insert({ user_id: currentUser.id, ekskul_id: ekskulId, streak: 0 });
+                        
+                        // Update jumlah member (Cara sederhana, rentan race condition)
+                        // Cara lebih baik: Gunakan RPC di Supabase
+                        const { data: ekskulData } = await db.from('ekskuls').select('members').eq('id', ekskulId).single();
+                        const { error: updateError } = await db.from('ekskuls').update({ members: ekskulData.members + 1 }).eq('id', ekskulId);
+
+                        if (error || updateError) {
+                            showToast(`Gagal mendaftar: ${error?.message || updateError?.message}`, 'error');
+                        } else {
+                            showToast(`Berhasil mendaftar di ${ekskul.name}! ??`);
+                            renderEkskuls();
+                            closeModal();
+                        }
+                    });
+                }
+                
+                const unregisterBtn = document.getElementById('unregisterBtn');
+                if (unregisterBtn) {
+                     unregisterBtn.addEventListener('click', async (e) => {
+                        const ekskulId = parseInt(e.target.dataset.id);
+                        
+                        // Hapus dari registrasi
+                        const { error } = await db.from('registrations').delete()
+                            .eq('user_id', currentUser.id)
+                            .eq('ekskul_id', ekskulId);
+
+                        // Update jumlah member
+                        const { data: ekskulData } = await db.from('ekskuls').select('members').eq('id', ekskulId).single();
+                        const { error: updateError } = await db.from('ekskuls').update({ members: ekskulData.members - 1 }).eq('id', ekskulId);
+
+
+                        if (error || updateError) {
+                            showToast(`Gagal batal mendaftar: ${error?.message || updateError?.message}`, 'error');
+                        } else {
+                            showToast(`Pendaftaran ${ekskul.name} dibatalkan. ??`);
+                            renderEkskuls();
+                            closeModal();
+                        }
+                    });
+                }
+            };
+            
+            const handleAttendance = async (ekskulId, status, registration) => {
+                const today = new Date().toISOString().split('T')[0];
+                const ekskul = (await db.from('ekskuls').select('name').eq('id', ekskulId).single()).data;
+
+                // Cek dulu apakah sudah absen
+                const { data: existingAtt, error: checkError } = await db.from('attendance')
+                    .select('id')
+                    .eq('user_id', currentUser.id)
+                    .eq('ekskul_id', ekskulId)
+                    .eq('date', today)
+                    .single();
+
+                if (existingAtt) {
+                    showToast(`Anda sudah absen untuk ${ekskul.name} hari ini.`, 'error');
+                    return;
+                }
+
+                // 1. Catat absensi
+                const { error: attError } = await db.from('attendance').insert({
+                    user_id: currentUser.id,
+                    ekskul_id: ekskulId,
+                    date: today,
+                    status: status
+                });
+
+                if (attError) {
+                    showToast(`Gagal absen: ${attError.message}`, 'error');
+                    return;
+                }
+
+                // 2. Update streak
+                let newStreak = 0;
+                if (status === 'hadir') {
+                    newStreak = (registration?.streak || 0) + 1;
+                }
+                
+                const { error: streakError } = await db.from('registrations')
+                    .update({ streak: newStreak })
+                    .eq('user_id', currentUser.id)
+                    .eq('ekskul_id', ekskulId);
+
+                if(status === 'hadir') {
+                    showToast(`Absen Hadir untuk ${ekskul.name} berhasil! Streak +1! ??`);
+                } else {
+                    showToast(`Laporan ${status} untuk ${ekskul.name} terkirim. Streak direset. ??`);
+                }
+                
+                renderEkskuls(); // Render ulang list
+            };
+            
+            const closeModal = () => {
+                modalContent.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    ekskulModal.classList.add('hidden');
+                    modalContent.innerHTML = ''; // Kosongkan modal
+                }, 300);
+            };
+
+            const renderPortfolio = async (filterId = null) => {
+                const selectedId = filterId || parseInt(portfolioFilter.value);
+                
+                if (!selectedId || selectedId === 0) {
+                     portfolioContent.innerHTML = `<p class="text-gray-400 text-center mt-8">Pilih ekskul untuk melihat portofolio. ??</p>`;
+                     return;
+                }
+
+                portfolioContent.innerHTML = '<div class="loader mx-auto"></div>';
+                
+                const { data: items, error } = await db.from('portfolios')
+                    .select('*')
+                    .eq('ekskul_id', selectedId)
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    portfolioContent.innerHTML = `<p class="text-red-400 text-center mt-8">Gagal memuat portofolio. ??</p>`;
+                    return;
+                }
+
+                if (items.length > 0) {
+                    portfolioContent.innerHTML = `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${items.map(item => `
+                                <div class="glassmorphism p-3 rounded-lg">
+                                    <img src="${item.imageUrl}" alt="${item.achievement}" class="w-full h-40 object-cover rounded-md mb-3" onerror="this.src='https://placehold.co/600x400/1a1a2e/e94560?text=Error';">
+                                    <p class="font-bold text-white">${item.achievement}</p>
+                                    <p class="text-sm text-gray-300">Oleh: ${item.student}</p>
+                                    <p class="text-sm text-gray-400 mt-1">"${item.desc}"</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else {
+                    portfolioContent.innerHTML = `<p class="text-gray-400 text-center mt-8">Belum ada portofolio untuk ekstrakurikuler ini. ??</p>`;
+                }
+            };
+
+            const populatePortfolioFilter = async () => {
+                portfolioFilter.innerHTML = `<option value="0" disabled selected>-- Memuat Ekskul... --</option>`;
+                const { data, error } = await db.from('ekskuls').select('id, name');
+                if (error || !data) {
+                    portfolioFilter.innerHTML = `<option value="0" disabled selected>-- Gagal Memuat --</option>`;
+                    return;
+                }
+
+                portfolioFilter.innerHTML = `<option value="0" disabled selected>-- Pilih Ekstrakurikuler --</option>`;
+                data.forEach(ekskul => {
+                    const option = document.createElement('option');
+                    option.value = ekskul.id;
+                    option.textContent = ekskul.name;
+                    portfolioFilter.appendChild(option);
+                });
+            };
+
+            const renderChats = async () => {
+                chatBox.innerHTML = '<div class="loader mx-auto"></div>';
+                const { data, error } = await db.from('chats')
+                    .select('*')
+                    .order('created_at', { ascending: true })
+                    .limit(50);
+                
+                if (error) {
+                    chatBox.innerHTML = '<p class="text-red-400">Gagal memuat chat.</p>';
+                    return;
+                }
+
+                chatBox.innerHTML = '';
+                data.forEach(chat => {
+                    appendChatMessage(chat);
+                });
+                chatBox.scrollTop = chatBox.scrollHeight;
+            };
+
+            const appendChatMessage = (chat) => {
+                const isCurrentUser = chat.user === currentUser.name;
+                const chatBubble = document.createElement('div');
+                chatBubble.className = `flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'}`;
+                
+                const time = new Date(chat.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                
+                chatBubble.innerHTML = `
+                    <div class="text-xs text-gray-400 mb-1 ${isCurrentUser ? 'mr-2' : 'ml-2'}">${chat.user} - ${time}</div>
+                    <div class="max-w-xs md:max-w-md p-3 rounded-2xl ${isCurrentUser ? 'bg-pink-600 text-white rounded-br-none' : 'glassmorphism rounded-bl-none'}">
+                       ${chat.message}
+                    </div>
+                `;
+                chatBox.appendChild(chatBubble);
+            };
+
+            const switchPage = (pageId) => {
+                pages.forEach(page => page.classList.add('hidden'));
+                document.getElementById(pageId).classList.remove('hidden');
+
+                navBtns.forEach(btn => {
+                    if (btn.dataset.page === pageId) {
+                        btn.classList.add('active', 'bg-pink-500/30', 'text-pink-300');
+                    } else {
+                        btn.classList.remove('active', 'bg-pink-500/30', 'text-pink-300');
+                    }
+                });
+
+                if (pageId === 'forumPage') {
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
+            };
+            
+            const handleLogin = async () => {
+                const name = studentNameInput.value.trim();
+                if (!name) {
+                    loginError.classList.remove('hidden');
+                    return;
+                }
+
+                loginBtnText.classList.add('hidden');
+                loginLoader.classList.remove('hidden');
+
+                // Cek apakah user sudah ada
+                let { data: profile, error } = await db.from('profiles').select('*').eq('name', name).single();
+
+                if (error && error.code !== 'PGRST116') {
+                    // Penanganan error database yang tidak terduga
+                    showToast(`Gagal login: ${error.message}`, 'error');
+                    loginBtnText.classList.remove('hidden');
+                    loginLoader.classList.add('hidden');
+                    return;
+                }
+
+                if (error && error.code === 'PGRST116') { // 'PGRST116' = Not Found
+                    // Jika tidak ada, buat user baru
+                    const { data: newProfile, error: insertError } = await db.from('profiles')
+                        .insert({ name: name })
+                        .select()
+                        .single();
+                    
+                    if (insertError) {
+                        showToast(`Gagal membuat user baru: ${insertError.message}`, 'error');
+                        loginBtnText.classList.remove('hidden');
+                        loginLoader.classList.add('hidden');
+                        return;
+                    }
+                    profile = newProfile;
+                }
+
+                currentUser = profile; // Simpan data user: { id: 'uuid', name: 'Budi' }
+                
+                loginPage.classList.add('hidden');
+                mainContent.classList.remove('hidden');
+                welcomeName.textContent = currentUser.name;
+                
+                loginBtnText.classList.remove('hidden');
+                loginLoader.classList.add('hidden');
+
+                await initApp();
+            };
+            
+            const handleLogout = () => {
+                if (chatSubscription) {
+                    db.removeChannel(chatSubscription); // Hentikan subscription
+                    chatSubscription = null;
+                }
+                currentUser = null;
+                mainContent.classList.add('hidden');
+                loginPage.classList.remove('hidden');
+                studentNameInput.value = '';
+            };
+
+            // --- EVENT LISTENERS ---
+            loginBtn.addEventListener('click', handleLogin);
+            studentNameInput.addEventListener('keyup', (e) => {
+                loginError.classList.add('hidden');
+                if (e.key === 'Enter') handleLogin();
+            });
+
+            logoutBtn.addEventListener('click', handleLogout);
+            
+            ekskulList.addEventListener('click', (e) => {
+                const attendBtn = e.target.closest('.quick-attend-btn');
+                if (attendBtn) {
+                    e.stopPropagation();
+                    const ekskulId = parseInt(attendBtn.dataset.id);
+                    const status = attendBtn.dataset.status;
+                    handleAttendance(ekskulId, status);
+                }
+            });
+
+            navBtns.forEach(btn => {
+                btn.addEventListener('click', () => switchPage(btn.dataset.page));
+            });
+
+            ekskulModal.addEventListener('click', (e) => {
+                if (e.target === ekskulModal) closeModal();
+            });
+
+            portfolioFilter.addEventListener('change', () => renderPortfolio(null));
+
+            uploadBtn.addEventListener('click', async () => {
+                const fileInput = document.getElementById('fileUpload');
+                const description = document.getElementById('fileDescription').value;
+                const selectedEkskulId = parseInt(portfolioFilter.value);
+                const ekskul = (await db.from('ekskuls').select('name').eq('id', selectedEkskulId).single()).data;
+
+                if (!selectedEkskulId || selectedEkskulId === 0 || fileInput.files.length === 0 || description.trim() === '') {
+                    showToast('Harap pilih ekskul, file, dan isi deskripsi.', 'error');
+                    return;
+                }
+                
+                const file = fileInput.files[0];
+                if (!file.type.startsWith('image/')) {
+                    showToast('Harap upload file gambar (jpg, png, dll).', 'error');
+                    return;
+                }
+
+                uploadBtnText.classList.add('hidden');
+                uploadLoader.classList.remove('hidden');
+
+                // 1. Upload file ke Storage
+                const fileName = `${currentUser.id}_${Date.now()}_${file.name}`;
+                const { data: uploadData, error: uploadError } = await db.storage
+                    .from('portfolios') // Nama bucket
+                    .upload(`public/${fileName}`, file); // Path di dalam bucket
+
+                if (uploadError) {
+                    showToast(`Gagal upload file: ${uploadError.message}`, 'error');
+                    uploadBtnText.classList.remove('hidden');
+                    uploadLoader.classList.add('hidden');
+                    return;
+                }
+
+                // 2. Dapatkan URL publik
+                const { data: publicUrlData } = db.storage
+                    .from('portfolios')
+                    .getPublicUrl(`public/${fileName}`);
+                
+                const imageUrl = publicUrlData.publicUrl;
+
+                // 3. Simpan data ke tabel 'portfolios'
+                const { error: dbError } = await db.from('portfolios').insert({
+                    ekskul_id: selectedEkskulId,
+                    student: currentUser.name,
+                    achievement: 'Dokumentasi Baru', // Atau ambil dari input lain
+                    imageUrl: imageUrl,
+                    desc: description
+                });
+
+                if (dbError) {
+                    showToast(`Gagal menyimpan data: ${dbError.message}`, 'error');
+                } else {
+                    showToast(`Berhasil mengupload foto untuk ${ekskul.name}! ??`);
+                    renderPortfolio(selectedEkskulId); // Render ulang galeri
+                    fileInput.value = '';
+                    document.getElementById('fileDescription').value = '';
+                }
+
+                uploadBtnText.classList.remove('hidden');
+                uploadLoader.classList.add('hidden');
+            });
+
+            const handleSendChat = async () => {
+                const message = chatInput.value.trim();
+                if (message) {
+                    chatInput.value = ''; // Kosongkan langsung
+                    const { error } = await db.from('chats').insert({
+                        user: currentUser.name,
+                        message: message
+                    });
+                    if (error) {
+                        showToast(`Gagal mengirim pesan: ${error.message}`, 'error');
+                        chatInput.value = message; // Kembalikan jika gagal
+                    }
+                    // Pesan akan muncul via subscription
+                }
+            };
+
+            sendChatBtn.addEventListener('click', handleSendChat);
+            chatInput.addEventListener('keyup', (e) => {
+                if (e.key === 'Enter') handleSendChat();
+            });
+
+            // --- APP INITIALIZATION ---
+            const initApp = async () => {
+                // Hapus loader dan isi konten
+                renderEkskuls();
+                renderAnnouncements();
+                renderSchedule();
+                renderSpotlight();
+                populatePortfolioFilter();
+                renderPortfolio();
+                await renderChats(); // Await ini agar scroll-top-nya benar
+
+                // Mulai real-time subscription untuk chat
+                chatSubscription = db.channel('public:chats')
+                    .on('postgres_changes', 
+                        { event: 'INSERT', schema: 'public', table: 'chats' }, 
+                        (payload) => {
+                            appendChatMessage(payload.new);
+                            chatBox.scrollTop = chatBox.scrollHeight;
+                        }
+                    )
+                    .subscribe();
+
+                switchPage('homePage');
+                lucide.createIcons();
+            };
+
+            // Panggil createIcons sekali di awal untuk ikon statis
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
